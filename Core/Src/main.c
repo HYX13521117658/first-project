@@ -18,13 +18,21 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "dma.h"
+#include "fdcan.h"
 #include "spi.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
-#include "bsp_led.h"
+#include "stdio.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <string.h>
+#include <sys/types.h>
+
+#include "bsp_buzzer.h"
+#include "bsp_led.h"
+#include "bsp_uart.h"
 
 /* USER CODE END Includes */
 
@@ -95,27 +103,32 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_USART1_UART_Init();
+  MX_DMA_Init();
   MX_SPI6_Init();
   MX_TIM12_Init();
+  MX_USART10_UART_Init();
+  MX_FDCAN1_Init();
   /* USER CODE BEGIN 2 */
- HAL_TIM_PWM_Start(&htim12, TIM_CHANNEL_2);
+HAL_FDCAN_Start(&hfdcan1);
+  bsp_uart_init(E_UART_10,&huart10);
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+   uint8_t message[] = "hello\n";
     while (1)
-    {
-       WS2812_SetColor(0, 255, 0);
-       HAL_Delay(500);
-       WS2812_SetColor(255, 0, 0);
-       HAL_Delay(500);
-       WS2812_SetColor(0, 0, 255);
-       HAL_Delay(500);
-      __HAL_TIM_SET_COMPARE(&htim12, TIM_CHANNEL_2, 500);
-      HAL_Delay(50);
-
+      {
     /* USER CODE END WHILE */
+      // WS2812_SetColor(0, 0, 0);
+
+     int16_t rx_len=bsp_uart_fifo_read(E_UART_10, message, sizeof(message));
+      if (rx_len>0)
+      {
+        bsp_uart_fifo_DMA_send(E_UART_10, message, sizeof(message));
+      }
+      HAL_Delay(500);
+     //  HAL_Delay(500);
 
     /* USER CODE BEGIN 3 */
     }
@@ -152,7 +165,7 @@ void SystemClock_Config(void)
   RCC_OscInitStruct.PLL.PLLM = 4;
   RCC_OscInitStruct.PLL.PLLN = 30;
   RCC_OscInitStruct.PLL.PLLP = 1;
-  RCC_OscInitStruct.PLL.PLLQ = 2;
+  RCC_OscInitStruct.PLL.PLLQ = 4;
   RCC_OscInitStruct.PLL.PLLR = 2;
   RCC_OscInitStruct.PLL.PLLRGE = RCC_PLL1VCIRANGE_3;
   RCC_OscInitStruct.PLL.PLLVCOSEL = RCC_PLL1VCOWIDE;

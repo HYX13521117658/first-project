@@ -57,7 +57,8 @@ void bsp_uart_transmit_DMA(bsp_uart_e device, const uint8_t *data, uint32_t len)
 
 
 
-static uart_ctx_t uart_ctx[BSP_UART_MAX];
+static uart_ctx_t uart_ctx[BSP_UART_MAX]
+    __attribute__((section(".dma_buffer"), aligned(32)));
 
 static void fifo_init(fifo_t *fifo, uint8_t *buf, uint16_t size)
 {
@@ -106,9 +107,8 @@ static void uart_tx_start(uart_ctx_t *ctx)
     if (used == 0)
         return;
 
-    uint8_t temp[FIFO_TX_SIZE];
-    uint16_t copy_len = fifo_read(&ctx->tx_fifo, temp, used);
-    if (HAL_UART_Transmit_DMA(ctx->huart, temp, copy_len) == HAL_OK)
+    uint16_t copy_len = fifo_read(&ctx->tx_fifo, ctx->tx_dma_buf, used);
+    if (HAL_UART_Transmit_DMA(ctx->huart, ctx->tx_dma_buf, copy_len) == HAL_OK)
     {
         ctx->tx_busy = 1;
     }

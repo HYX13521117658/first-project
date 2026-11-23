@@ -5,7 +5,7 @@
 #ifndef PROJECT1_BSP_UART_H
 #define PROJECT1_BSP_UART_H
 #include <stdint.h>
-#include "stm32h7xx_hal_uart.h"
+#include "stm32h7xx_hal.h"
 
 
 
@@ -46,7 +46,8 @@ typedef struct
     uint8_t rx_fifo_buf[FIFO_RX_SIZE];
     fifo_t tx_fifo;
     uint8_t tx_fifo_buf[FIFO_TX_SIZE];
-    uint8_t tx_busy;
+    uint8_t tx_dma_buf[FIFO_TX_SIZE];
+    volatile uint8_t tx_busy;
 } uart_ctx_t;
 
 int8_t  bsp_uart_init(bsp_uart_e uart_idx, UART_HandleTypeDef *huart);
