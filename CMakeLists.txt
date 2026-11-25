@@ -36,7 +36,12 @@ add_executable(${CMAKE_PROJECT_NAME}
         BSP/Inc/bsp_buzzer.h
         BSP/Src/bsp_buzzer.c
         BSP/Inc/bsp_uart.h
-        BSP/Src/bsp_uart.c)
+        BSP/Src/bsp_uart.c
+        BSP/Inc/bsp_can.h
+        BSP/Src/bsp_can.c
+        BSP/Inc/bsp_imu.h
+        BSP/Src/bsp_imu.c
+                          )
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
@@ -51,6 +56,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/BSP/Src/bsp_led.c
         ${CMAKE_CURRENT_SOURCE_DIR}/BSP/Src/bsp_uart.c
         ${CMAKE_CURRENT_SOURCE_DIR}/BSP/Src/bsp_buzzer.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/BSP/Src/bsp_can.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/BSP/Src/bsp_imu.c
     # Add user sources here
 )
 
