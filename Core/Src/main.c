@@ -24,16 +24,13 @@
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
-#include "stdio.h"
+#include "bsp_can.h"
+#include "bsp_imu.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <string.h>
+#include <stdio.h>
 #include <sys/types.h>
-
-#include "bsp_buzzer.h"
-#include "bsp_led.h"
-#include "bsp_uart.h"
-
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -67,6 +64,12 @@ static void MPU_Config(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 extern SPI_HandleTypeDef hspi6;
+// void bsp_rx_0x100 (uint32_t id,const uint8_t *data,uint8_t len)
+// {
+// BSP_CAN_Send(0x100,"NIHAO",5);
+//
+// }
+
 
 /* USER CODE END 0 */
 
@@ -108,27 +111,28 @@ int main(void)
   MX_TIM12_Init();
   MX_USART10_UART_Init();
   MX_FDCAN1_Init();
+  MX_SPI2_Init();
   /* USER CODE BEGIN 2 */
-HAL_FDCAN_Start(&hfdcan1);
-  bsp_uart_init(E_UART_10,&huart10);
-
+  char message[96];
+  bsp_imu_init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-   uint8_t message[] = "hello\n";
+
     while (1)
       {
-    /* USER CODE END WHILE */
-      // WS2812_SetColor(0, 0, 0);
+      bsp_imu_update();
+      const imu_data_t *imu = bsp_imu_get_data();
+      float gx= imu->gyro_dps[0];
+      float gy = imu->gyro_dps[1] ;
+      float gz = imu->gyro_dps[2] ;
 
-     int16_t rx_len=bsp_uart_fifo_read(E_UART_10, message, sizeof(message));
-      if (rx_len>0)
-      {
-        bsp_uart_fifo_DMA_send(E_UART_10, message, sizeof(message));
-      }
-      HAL_Delay(500);
-     //  HAL_Delay(500);
+      sprintf(message, "gyro:%.2f,%.2f,%.2f dps\r\n",gx, gy, gz);
+      HAL_UART_Transmit(&huart10, (uint8_t *)message, (uint16_t)strlen(message),HAL_MAX_DELAY);
+      HAL_Delay(100);
+      
+    /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
     }
