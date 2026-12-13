@@ -41,7 +41,11 @@ add_executable(${CMAKE_PROJECT_NAME}
         BSP/Src/bsp_can.c
         BSP/Inc/bsp_imu.h
         BSP/Src/bsp_imu.c
-                          )
+        BSP/Inc/bsp_ins.h
+        BSP/Src/bsp_ins.c
+        BSP/Inc/bsp_motor.h
+        BSP/Src/bsp_motor.c
+)
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
@@ -58,6 +62,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/BSP/Src/bsp_buzzer.c
         ${CMAKE_CURRENT_SOURCE_DIR}/BSP/Src/bsp_can.c
         ${CMAKE_CURRENT_SOURCE_DIR}/BSP/Src/bsp_imu.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/BSP/Src/bsp_motor.c
     # Add user sources here
 )
 
