@@ -1,7 +1,6 @@
 //
 // Created by HYX on 2026/12/3.
 //
-
 #ifndef PROJECT1_BSP_INS_H
 #define PROJECT1_BSP_INS_H
 #include <stdint.h>
@@ -35,4 +34,5 @@ void ins_reset_yaw(void);
 
 #ifdef __cplusplus
 }
+#endif
 #endif

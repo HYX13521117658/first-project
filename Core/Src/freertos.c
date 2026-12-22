@@ -21,12 +21,15 @@
 #include <string.h>
 
 #include "FreeRTOS.h"
+#include "bsp_ins.h"
 #include "task.h"
 #include "main.h"
 #include "FreeRTOS.h"
 #include "cmsis_os2.h"
 #include "usart.h"
-
+#include "bsp_can.h"
+#include "bsp_imu.h"
+#include "bsp_motor.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
@@ -69,13 +72,14 @@ const osThreadAttr_t uart_1_attributes = {
 osThreadId_t uart_2Handle;
 const osThreadAttr_t uart_2_attributes = {
   .name = "uart_2",
-  .stack_size = 128 * 4,
-  .priority = (osPriority_t) osPriorityLow,
+  .stack_size = 512 * 4,
+  .priority = (osPriority_t) osPriorityAboveNormal,
 };
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
-
+static void ins_timestamp_init(void);
+static uint64_t ins_timestamp_us(void);
 /* USER CODE END FunctionPrototypes */
 
 void StartDefaultTask(void *argument);
@@ -157,11 +161,20 @@ void StartDefaultTask(void *argument)
 /* USER CODE END Header_uart_1task */
 void uart_1task(void *argument)
 {
+  // Motor m1;
+//   BSP_CAN_Init();
+//   Motor_Init(&m1,0x1,0x0,-90,90,-30,30,-10,10,0,150,0,10);
+//   Motor_Enable(&m1);
+
+
+
   /* USER CODE BEGIN uart_1task */
   /* Infinite loop */
   for(;;)
   {
-    HAL_UART_Transmit(&huart10,"hello",5,HAL_MAX_DELAY);
+
+    //   Motor_SetMITTarget(&m1,0,2,10,0,0.4);
+    // HAL_Delay(1);
     osDelay(1000);
   }
   /* USER CODE END uart_1task */
@@ -176,18 +189,54 @@ void uart_1task(void *argument)
 /* USER CODE END Header_uart_2task */
 void uart_2task(void *argument)
 {
+  if (bsp_imu_init() != 0)
+  {
+    for (;;)
+    {
+      osDelay(100);
+    }
+  }
+
+  ins_timestamp_init();
+
+  bsp_imu_update();
+  ins_init(bsp_imu_get_data());
+  ins_reset_yaw();
+
+  TickType_t last_wake = xTaskGetTickCount();
+
   /* USER CODE BEGIN uart_2task */
   /* Infinite loop */
   for(;;)
   {
-    HAL_UART_Transmit(&huart10,"NIHAO",5,HAL_MAX_DELAY);
-    osDelay(2000);
+    bsp_imu_update();
+    ins_update(bsp_imu_get_data(), ins_timestamp_us());
+
+    vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(1));
   }
   /* USER CODE END uart_2task */
 }
 
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
+static void ins_timestamp_init(void)
+{
+  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+  DWT->LAR = 0xC5ACCE55;
+  DWT->CYCCNT = 0;
+  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+}
 
+static uint64_t ins_timestamp_us(void)
+{
+  static uint32_t last_cycles = 0;
+  static uint64_t total_cycles = 0;
+  uint32_t now_cycles = DWT->CYCCNT;
+
+  total_cycles += (uint32_t)(now_cycles - last_cycles);
+  last_cycles = now_cycles;
+
+  return total_cycles / (uint32_t)(SystemCoreClock / 1000000);
+}
 /* USER CODE END Application */
 

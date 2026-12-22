@@ -110,7 +110,7 @@ static void ins_mahony_update(const float gyro_dps[3],
         s_integral[1] += INS_KI * ey * dt_s;
         s_integral[2] += INS_KI * ez * dt_s;
 
-        for (uint8_t i = 0U; i < 3U; i++) {
+        for (uint8_t i = 0; i < 3; i++) {
             const float limit = INS_INTEGRAL_LIMIT_DPS * INS_DEG2RAD;
 
             if (s_integral[i] > limit) {
@@ -164,8 +164,8 @@ void ins_init(const imu_data_t *imu)
     ins_init_from_accel(s_data.accel_g);
     ins_quaternion_to_euler();
 
-    s_last_timestamp_us = 0U;
-    s_initialized = 1U;
+    s_last_timestamp_us = 0;
+    s_initialized = 1;
 }
 
 void ins_set_gyro_bias(const float bias_dps[3])
@@ -183,11 +183,11 @@ void ins_update(const imu_data_t *imu, uint64_t timestamp_us)
 {
     float dt_s;
 
-    if ((imu == NULL) || (s_initialized == 0U)) {
+    if ((imu == NULL) || (s_initialized == 0)) {
         return;
     }
 
-    if (s_last_timestamp_us == 0U) {
+    if (s_last_timestamp_us == 0) {
         s_last_timestamp_us = timestamp_us;
         dt_s = INS_DT_MIN_S;
     } else {

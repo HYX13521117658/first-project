@@ -39,10 +39,11 @@ static void imu_acc_write(uint8_t reg, uint8_t val)
 static uint8_t imu_gyro_read(uint8_t reg)
 {
     uint8_t addr = reg | 0x80;
-    uint8_t val;
+    uint8_t dummy, val;
 
     IMU_GYRO_CS_LOW();
     HAL_SPI_Transmit(&hspi2, &addr, 1, IMU_SPI_TIMEOUT);
+    HAL_SPI_Receive(&hspi2, &dummy, 1, IMU_SPI_TIMEOUT);
     HAL_SPI_Receive(&hspi2, &val, 1, IMU_SPI_TIMEOUT);
     IMU_GYRO_CS_HIGH();
 
@@ -61,9 +62,11 @@ static void imu_gyro_write(uint8_t reg, uint8_t val)
 static void imu_gyro_read_rate(int16_t out[3])
 {
     uint8_t addr = IMU_GYRO_RATE_X_L | 0x80;
+    uint8_t dummy;
     uint8_t buf[6];
     IMU_GYRO_CS_LOW();
     HAL_SPI_Transmit(&hspi2, &addr, 1, IMU_SPI_TIMEOUT);
+    HAL_SPI_Receive(&hspi2, &dummy, 1, IMU_SPI_TIMEOUT);
     HAL_SPI_Receive(&hspi2, buf, 6, IMU_SPI_TIMEOUT);
     IMU_GYRO_CS_HIGH();
     out[0] = (int16_t)((buf[1] << 8) | buf[0]);
@@ -106,12 +109,18 @@ uint8_t bsp_imu_init(void)
         return IMU_ERR_GYRO_ID;
     }
 
-    imu_acc_write( IMU_ACC_CONF , 0x00);
-    HAL_Delay(5);
+    imu_acc_write(IMU_ACC_PWR_CONF, 0x00);
+    HAL_Delay(1);
     imu_acc_write(IMU_ACC_PWR_CTRL, 0x04);
+    HAL_Delay(5);
+    imu_acc_write(IMU_ACC_CONF, IMU_ACC_CONF_1600HZ_NORMAL);
     HAL_Delay(5);
 
     imu_acc_write(IMU_ACC_RANGE,(uint8_t)((imu_acc_read(IMU_ACC_RANGE) & 0xFC) | IMU_ACC_RANGE_6G_CODE));
+    HAL_Delay(1);
+    imu_gyro_write(IMU_GYRO_LPM1, 0x00);
+    HAL_Delay(1);
+    imu_gyro_write(IMU_GYRO_BANDWIDTH, IMU_GYRO_BANDWIDTH_1000HZ);
     HAL_Delay(1);
     imu_gyro_write(IMU_GYRO_RANGE,(uint8_t)((imu_gyro_read(IMU_GYRO_RANGE) & 0xF8) | IMU_GYRO_RANGE_CODE));
     HAL_Delay(1);
@@ -123,8 +132,16 @@ uint8_t bsp_imu_init(void)
     {
         return IMU_ERR_GYRO_RANGE;
     }
+    if (imu_acc_read(IMU_ACC_CONF) != IMU_ACC_CONF_1600HZ_NORMAL)
+    {
+        return IMU_ERR_ACC_CONF;
+    }
+    if ((imu_gyro_read(IMU_GYRO_BANDWIDTH) & 0x7F) != IMU_GYRO_BANDWIDTH_1000HZ)
+    {
+        return IMU_ERR_GYRO_CONF;
+    }
     HAL_Delay(30);
-    
+
     return 0;
 }
 
