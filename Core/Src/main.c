@@ -18,14 +18,15 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "FreeRTOS.h"
+#include "cmsis_os2.h"
 #include "dma.h"
 #include "fdcan.h"
 #include "spi.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
-#include "bsp_can.h"
-#include "bsp_imu.h"
+
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <string.h>
@@ -57,6 +58,7 @@
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MPU_Config(void);
+void MX_FREERTOS_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -64,11 +66,11 @@ static void MPU_Config(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 extern SPI_HandleTypeDef hspi6;
-// void bsp_rx_0x100 (uint32_t id,const uint8_t *data,uint8_t len)
-// {
-// BSP_CAN_Send(0x100,"NIHAO",5);
-//
-// }
+float uint_to_float(int x_int, float x_min, float x_max, int bits){
+  float span = x_max - x_min;
+   float offset = x_min;
+   return ((float)x_int)*span/((float)((1<<bits)-1)) + offset;
+   }
 
 
 /* USER CODE END 0 */
@@ -112,26 +114,27 @@ int main(void)
   MX_USART10_UART_Init();
   MX_FDCAN1_Init();
   MX_SPI2_Init();
+  MX_UART5_Init();
   /* USER CODE BEGIN 2 */
-  char message[96];
-  bsp_imu_init();
+
+
   /* USER CODE END 2 */
+
+  /* Init scheduler */
+  osKernelInitialize();  /* Call init function for freertos objects (in cmsis_os2.c) */
+  MX_FREERTOS_Init();
+
+  /* Start scheduler */
+  osKernelStart();
+
+  /* We should never get here as control is now taken by the scheduler */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 
     while (1)
       {
-      bsp_imu_update();
-      const imu_data_t *imu = bsp_imu_get_data();
-      float gx= imu->gyro_dps[0];
-      float gy = imu->gyro_dps[1] ;
-      float gz = imu->gyro_dps[2] ;
 
-      sprintf(message, "gyro:%.2f,%.2f,%.2f dps\r\n",gx, gy, gz);
-      HAL_UART_Transmit(&huart10, (uint8_t *)message, (uint16_t)strlen(message),HAL_MAX_DELAY);
-      HAL_Delay(100);
-      
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -229,6 +232,28 @@ void MPU_Config(void)
   /* Enables the MPU */
   HAL_MPU_Enable(MPU_PRIVILEGED_DEFAULT);
 
+}
+
+/**
+  * @brief  Period elapsed callback in non blocking mode
+  * @note   This function is called  when TIM4 interrupt took place, inside
+  * HAL_TIM_IRQHandler(). It makes a direct call to HAL_IncTick() to increment
+  * a global variable "uwTick" used as application time base.
+  * @param  htim : TIM handle
+  * @retval None
+  */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  /* USER CODE BEGIN Callback 0 */
+
+  /* USER CODE END Callback 0 */
+  if (htim->Instance == TIM4)
+  {
+    HAL_IncTick();
+  }
+  /* USER CODE BEGIN Callback 1 */
+
+  /* USER CODE END Callback 1 */
 }
 
 /**

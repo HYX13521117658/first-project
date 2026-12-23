@@ -45,6 +45,8 @@ add_executable(${CMAKE_PROJECT_NAME}
         BSP/Src/bsp_ins.c
         BSP/Inc/bsp_motor.h
         BSP/Src/bsp_motor.c
+        BSP/Inc/bap_dbus.h
+        BSP/Src/bsp_dbus.c
 )
 
 # Add STM32CubeMX generated sources

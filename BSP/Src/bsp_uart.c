@@ -7,8 +7,8 @@ static UART_HandleTypeDef *bsp_uart_get_handle(bsp_uart_e device)
     {
         case E_UART_10:
             return &huart10;
-         // case E_UART_5;
-         // return &huart5;
+    case E_UART_5:
+          return &huart5;
         default:
             return NULL;
     }

@@ -9,6 +9,7 @@
 typedef struct
 {
     uint32_t base_id;
+    uint32_t master_id;
     float pos_min, pos_max;
     float vel_min, vel_max;
     float tau_min, tau_max;
@@ -29,7 +30,7 @@ typedef struct
     uint8_t err;
 } Motor;
 
-void Motor_Init(Motor *m, uint32_t base_id,float pmin, float pmax,float vmin, float vmax,float tmin, float tmax,float kpmin, float kpmax,float kdmin, float kdmax);
+void Motor_Init(Motor *m, uint32_t base_id, uint32_t master_id,float pmin, float pmax,float vmin, float vmax,float tmin, float tmax,float kpmin, float kpmax,float kdmin, float kdmax);
 void Motor_SetMITTarget(Motor *m, float pos, float vel, float tau,float kp, float kd);
 void Motor_Enable(Motor *m);
 void Motor_Disable(Motor *m);

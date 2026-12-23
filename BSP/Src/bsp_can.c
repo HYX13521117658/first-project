@@ -1,5 +1,6 @@
 #include "bsp_can.h"
 #include<stm32h7xx_hal_fdcan.h>
+#include <stdio.h>
 
 extern FDCAN_HandleTypeDef hfdcan1;
 
@@ -23,6 +24,22 @@ static uint32_t BSP_CAN_ConvertDLC(uint8_t len)
     }
 }
 
+static uint8_t BSP_CAN_DLCToLength(uint32_t dlc)
+{
+    switch (dlc)
+    {
+        case FDCAN_DLC_BYTES_0: return 0;
+        case FDCAN_DLC_BYTES_1: return 1;
+        case FDCAN_DLC_BYTES_2: return 2;
+        case FDCAN_DLC_BYTES_3: return 3;
+        case FDCAN_DLC_BYTES_4: return 4;
+        case FDCAN_DLC_BYTES_5: return 5;
+        case FDCAN_DLC_BYTES_6: return 6;
+        case FDCAN_DLC_BYTES_7: return 7;
+        default: return 8;
+    }
+}
+
 BSP_CAN_StatusTypeDef BSP_CAN_Init(void)
 {
     FDCAN_FilterTypeDef sFilterConfig = {0};
@@ -39,12 +56,12 @@ BSP_CAN_StatusTypeDef BSP_CAN_Init(void)
         return BSP_CAN_ERROR;
     }
 
-    if (HAL_FDCAN_ActivateNotification(&hfdcan1,FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
+    if (HAL_FDCAN_Start(&hfdcan1) != HAL_OK)
     {
         return BSP_CAN_ERROR;
     }
 
-    if (HAL_FDCAN_Start(&hfdcan1) != HAL_OK)
+    if (HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
     {
         return BSP_CAN_ERROR;
     }
@@ -137,8 +154,8 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan,uint32_t RxFifo0ITs)
         return;
     }
 
-    rxLen = (uint8_t)rxHeader.DataLength;
-    if (rxLen > 8) rxLen = 8;
+    rxLen = BSP_CAN_DLCToLength(rxHeader.DataLength);
+    
 
     for (i = 0; i < s_cnt; i++)
     {
@@ -152,4 +169,7 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan,uint32_t RxFifo0ITs)
         }
     }
 }
-
+void can_1(uint32_t id,const uint8_t *data,uint8_t len)
+{
+    BSP_CAN_Send(0x30,"1",1);
+}
