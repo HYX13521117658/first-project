@@ -23,7 +23,14 @@
 #include "main.h"
 #include "FreeRTOS.h"
 #include "cmsis_os2.h"
-
+#include "bsp_imu.h"
+#include "bsp_motor.h"
+#include "bsp_can.h"
+#include "bsp_ins.h"
+#include<stdio.h>
+#include <string.h>
+#include "bsp_uart.h"
+#include "usart.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
@@ -52,22 +59,22 @@
 osThreadId_t defaultTaskHandle;
 const osThreadAttr_t defaultTask_attributes = {
   .name = "defaultTask",
-  .stack_size = 128 * 4,
+  .stack_size = 512* 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
 /* Definitions for uart_1 */
 osThreadId_t uart_1Handle;
 const osThreadAttr_t uart_1_attributes = {
   .name = "uart_1",
-  .stack_size = 128 * 4,
-  .priority = (osPriority_t) osPriorityLow,
+  .stack_size = 512 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
 };
 /* Definitions for uart_2 */
 osThreadId_t uart_2Handle;
 const osThreadAttr_t uart_2_attributes = {
   .name = "uart_2",
-  .stack_size = 128 * 4,
-  .priority = (osPriority_t) osPriorityLow,
+  .stack_size = 512 * 4,
+  .priority = (osPriority_t) osPriorityAboveNormal,
 };
 
 /* Private function prototypes -----------------------------------------------*/
@@ -155,13 +162,26 @@ void StartDefaultTask(void *argument)
 /* USER CODE END Header_uart_1task */
 void uart_1task(void *argument)
 {
+  Motor m1;
+
+  BSP_CAN_Init();
+  Motor_Init(&m1, 0x01, 0x00,-12.5f, 12.5f,-30.0f, 30.0f,-10.0f, 10.0f,0.0f, 500.0f,0.0f, 5.0f);
+
+    Motor_Enable(&m1);
+    osDelay(20);
+  char message1[128];
   /* USER CODE BEGIN uart_1task */
   /* Infinite loop */
   for(;;)
   {
-
-     Motor_SetMITTarget(&m1,0,2,10,0,0.4);
-     HAL_Delay(1);
+    Motor_SetMITTarget(&m1, 0.0f, 10.0f, 0.0f, 0.0f, 1.2f);
+    osDelay(5);
+    float POS =Motor_GetPos(&m1);
+     float vel=Motor_GetVel(&m1);
+    float tau=Motor_GetTau(&m1);
+    int length = snprintf(message1, sizeof(message1),"%.2f,%.2f,%.2f\r\n",vel,tau,POS);
+    (void)bsp_uart_fifo_DMA_send(E_UART_10,(const uint8_t *)message1,(uint16_t)length);
+    HAL_Delay(100);
   }
   /* USER CODE END uart_1task */
 }
@@ -175,13 +195,40 @@ void uart_1task(void *argument)
 /* USER CODE END Header_uart_2task */
 void uart_2task(void *argument)
 {
+  (void)bsp_uart_init(E_UART_10, &huart10);
+  if (bsp_imu_init() != 0)
+  {
+    for (;;)
+    {
+      osDelay(100);
+    }
+  }
+
+  bsp_imu_update();
+  ins_init(bsp_imu_get_data());
+  ins_timestamp_init();
+  ins_reset_yaw();
+
+  TickType_t last_wake = xTaskGetTickCount();
+  uint32_t print_count = 0;
+
   /* USER CODE BEGIN uart_2task */
   /* Infinite loop */
   for(;;)
   {
     bsp_imu_update();
     ins_update(bsp_imu_get_data(), ins_timestamp_us());
-
+    if (++print_count >= 50)
+    {
+      const ins_data_t *data = ins_data();
+      char message[128];
+      int length = snprintf(message, sizeof(message),"%.2f,%.2f,%.2f\r\n",data->yaw_deg,data->pitch_deg,data->roll_deg);
+      if (length > 0)
+      {
+        // (void)bsp_uart_fifo_DMA_send(E_UART_10,(const uint8_t *)message,(uint16_t)length);
+      }
+      print_count = 0;
+    }
     vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(1));
   }
   /* USER CODE END uart_2task */

@@ -39,11 +39,10 @@ static void imu_acc_write(uint8_t reg, uint8_t val)
 static uint8_t imu_gyro_read(uint8_t reg)
 {
     uint8_t addr = reg | 0x80;
-    uint8_t dummy, val;
+    uint8_t val;
 
     IMU_GYRO_CS_LOW();
     HAL_SPI_Transmit(&hspi2, &addr, 1, IMU_SPI_TIMEOUT);
-    HAL_SPI_Receive(&hspi2, &dummy, 1, IMU_SPI_TIMEOUT);
     HAL_SPI_Receive(&hspi2, &val, 1, IMU_SPI_TIMEOUT);
     IMU_GYRO_CS_HIGH();
 
@@ -62,11 +61,9 @@ static void imu_gyro_write(uint8_t reg, uint8_t val)
 static void imu_gyro_read_rate(int16_t out[3])
 {
     uint8_t addr = IMU_GYRO_RATE_X_L | 0x80;
-    uint8_t dummy;
     uint8_t buf[6];
     IMU_GYRO_CS_LOW();
     HAL_SPI_Transmit(&hspi2, &addr, 1, IMU_SPI_TIMEOUT);
-    HAL_SPI_Receive(&hspi2, &dummy, 1, IMU_SPI_TIMEOUT);
     HAL_SPI_Receive(&hspi2, buf, 6, IMU_SPI_TIMEOUT);
     IMU_GYRO_CS_HIGH();
     out[0] = (int16_t)((buf[1] << 8) | buf[0]);
@@ -95,7 +92,7 @@ uint8_t bsp_imu_init(void)
 {
     IMU_ACC_CS_HIGH();
     IMU_GYRO_CS_HIGH();
-    HAL_Delay(10);
+    HAL_Delay(40);
 
     IMU_ACC_CS_LOW();
     HAL_Delay(1);
@@ -105,6 +102,8 @@ uint8_t bsp_imu_init(void)
     if (imu_acc_read(IMU_ACC_CHIP_ID) != IMU_ACC_ID_VALUE) {
         return IMU_ERR_ACC_ID;
     }
+    (void)imu_gyro_read(IMU_GYRO_CHIP_ID);
+    HAL_Delay(1);
     if (imu_gyro_read(IMU_GYRO_CHIP_ID) != IMU_GYRO_ID_VALUE) {
         return IMU_ERR_GYRO_ID;
     }
